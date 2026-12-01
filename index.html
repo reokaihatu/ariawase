@@ -545,7 +545,7 @@ function loadSet(){
   if(!o||typeof o!=='object')return;
   const d=defSet(),n=Object.assign({},d);
   if([1,2,3].includes(o.laps))n.laps=o.laps;
-  if([30,45,60,90].includes(o.secs))n.secs=o.secs;
+  if([30,45,60,90,120,150].includes(o.secs))n.secs=o.secs;
   if(Number.isInteger(o.minC)&&o.minC>=1&&o.minC<=6)n.minC=o.minC;
   if(o.clapOn===0||o.clapOn===1)n.clapOn=o.clapOn;
   if(Number.isInteger(o.exact)&&o.exact>=0&&o.exact<=6)n.exact=o.exact;
@@ -1477,7 +1477,7 @@ function lobby(){
     <p class="note">${S.exact?'枚数縛りの間は、最低枚数は使いません。':`文章を出すとき、カードを${S.minC||1}枚以上つなげる必要があります(「、」「。」は枚数に数えません)。`}</p>
     <div class="seg"><span>枚数縛り</span>${[0,1,2,3,4,5,6].map(v=>`<button class="${(S.exact||0)===v?'on':''}" ${host?`data-a="exact" data-v="${v}"`:'disabled'}>${v?v+'枚':'なし'}</button>`).join('')}</div>
     <p class="note">${S.exact?`カードをちょうど${S.exact}枚つなげた文だけ出せます(多くても少なくてもだめ。「、」「。」は枚数に数えません)。`:'「なし」のときは、最低枚数だけが条件です。'}</p>
-    <div class="seg"><span>制限時間</span>${[30,45,60,90].map(v=>`<button class="${S.secs===v?'on':''}" ${host?`data-a="secs" data-v="${v}"`:'disabled'}>${v}秒</button>`).join('')}</div>
+    <div class="seg"><span>制限時間</span>${[[30,'30秒'],[45,'45秒'],[60,'60秒'],[90,'90秒'],[120,'2分'],[150,'2分半']].map(([v,l])=>`<button class="${S.secs===v?'on':''}" ${host?`data-a="secs" data-v="${v}"`:'disabled'}>${l}</button>`).join('')}</div>
     <div class="seg"><span>お題の<br>ジャンル</span>${Object.entries(GENRES).map(([k,g])=>`<button class="${S.gs.includes(k)?'on':''}" ${host?`data-a="gen" data-v="${k}"`:'disabled'}>${esc(g.name)}</button>`).join('')}</div>
     <p class="note">${PROMPTS.filter(p=>S.gs.includes(p[0])).length}個のお題から出ます。${host?'タップで選ぶ・外す(1つは残ります)':''}</p>
     <button class="btn ghost sm" data-a="qlist">お題の一覧を見る</button>
