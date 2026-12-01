@@ -433,13 +433,16 @@ const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const store=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
 const hash=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.codePointAt(0))>>>0;return h};
-const cleanName=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)||'ななし';
+const cleanName=s=>Array.from(String(s||'').normalize('NFC').replace(/[\u0000-\u001f<>]/g,'').trim()).slice(0,8).join('')||'ななし';   // 文字数は、絵文字などを半分に切らないよう「1文字ずつ」数える
+const cleanCode=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,4);   // 全角の英数字・空白まじりでも受け付ける
 const genCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<4;i++)s+=a[rnd(a.length)];return s};
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
 
 /* ================= 状態 ================= */
-const me={pid:store('pid')||('p'+Math.random().toString(36).slice(2,9)),name:store('name')||''};
+let savedName='';try{savedName=localStorage.getItem('aw_name')||''}catch(e){}
+const me={pid:store('pid')||('p'+Math.random().toString(36).slice(2,9)),name:store('name')||savedName};
+const keepName=()=>{store('name',me.name);try{localStorage.setItem('aw_name',me.name)}catch(e){}};
 store('pid',me.pid);
 let S=null;          // 共有状態(ホストが正)
 let H=null;          // ホスト専用(作品の持ち主・拍手など)
@@ -1177,7 +1180,7 @@ async function openNet(code){
 }
 async function hostCreate(solo){
   lbStop();
-  me.name=cleanName($('#name').value);store('name',me.name);
+  readFields();me.name=cleanName($('#name').value);keepName();
   isHost=true;screen='game';
   const code=genCode();
   S={v:0,code,hostPid:me.pid,phase:'lobby',players:[{pid:me.pid,name:me.name,bot:0,score:0}],specs:[],pub:0,exact:0,bring:0,bn:{},nh:0,cp:null,cb:null,pk:-1,endWhy:'',laps:1,secs:45,minC:1,clapOn:0,gs:Object.keys(GENRES).filter(k=>!GENRES[k].off),round:-1,total:0,parent:null,pi:0,endsAt:0,hostNow:Date.now(),submitted:[],subs:null,clapped:[],res:null};
@@ -1242,9 +1245,10 @@ function startLoops(){
 }
 async function joinRoom(opt){
   opt=opt||{};lbStop();
-  const code=(opt.code||($('#code')&&$('#code').value)||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  readFields();
+  const code=cleanCode(opt.code||($('#code')&&$('#code').value)||'');
   if(code.length<4){toast('4文字のコードを入れてね');return}
-  if(!opt.auto){me.name=cleanName($('#name').value);store('name',me.name)}
+  if(!opt.auto){me.name=cleanName($('#name').value);keepName()}
   wantSpec=!!opt.spec;
   isHost=false;S=null;screen='joining';render();
   try{net=await openNet(code)}catch(e){net=null}
@@ -1376,11 +1380,11 @@ function home(){
   </header>
   <section class="panel">
     <label class="field" for="name">なまえ(8文字まで)
-      <input id="name" maxlength="8" autocomplete="off" value="${esc(me.name)}" placeholder="なまえ">
+      <input id="name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(me.name)}" placeholder="なまえ">
     </label>
     <button class="btn" data-a="create">部屋をつくる</button>
     <div class="row">
-      <input id="code" maxlength="4" autocomplete="off" autocapitalize="none" placeholder="部屋コード" aria-label="部屋コード">
+      <input id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="go" placeholder="部屋コード" aria-label="部屋コード">
       <button class="btn alt" data-a="join">入る</button>
     </div>
     <button class="btn ghost" data-a="watch">観戦で入る(上にコードを入れてね)</button>
@@ -1787,6 +1791,21 @@ function cutTyped(inp){
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='cutin'&&!e.isComposing)cutTyped(t)});
 document.addEventListener('compositionend',e=>{const t=e.target;if(t&&t.id==='cutin')setTimeout(()=>{if($('#cutin')===t)cutTyped(t)},0)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='cutin'){e.preventDefault();e.target.blur()}});
+/* 名前と部屋コードの入力欄: maxlength は日本語入力(変換中)と相性が悪い端末があるため使わず、文字数と全角はコードで整える */
+function readFields(){
+  const a=document.activeElement;if(a&&(a.id==='name'||a.id==='code')){try{a.blur()}catch(e){}}   // 変換中の文字を確定させてから読む
+  fixFields(true);
+}
+function fixFields(force){
+  const n=$('#name'),c=$('#code');
+  if(n&&(force||!n.dataset.comp)){const v=Array.from(n.value).slice(0,8).join('');if(v!==n.value)n.value=v}
+  if(c&&(force||!c.dataset.comp)){const v=cleanCode(c.value);if(v!==c.value)c.value=v}
+}
+document.addEventListener('compositionstart',e=>{const t=e.target;if(t&&(t.id==='name'||t.id==='code'))t.dataset.comp='1'});
+document.addEventListener('compositionend',e=>{const t=e.target;if(t&&(t.id==='name'||t.id==='code')){delete t.dataset.comp;setTimeout(fixFields,0)}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&(t.id==='name'||t.id==='code')&&!e.isComposing)fixFields()});
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&(t.id==='name'||t.id==='code')){delete t.dataset.comp;fixFields(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='code'&&!e.isComposing){e.preventDefault();e.target.blur();joinRoom()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='bringin'){e.preventDefault();bringAdd()}});
 render();
 /* 起動時: ホストなら直前の状態から再開、参加者なら直前の部屋へ自動で入り直す(ページの読み込み直しや、タブが落ちたとき用) */
