@@ -1481,11 +1481,11 @@ function lobby(){
     <div class="seg"><span>お題の<br>ジャンル</span>${Object.entries(GENRES).map(([k,g])=>`<button class="${S.gs.includes(k)?'on':''}" ${host?`data-a="gen" data-v="${k}"`:'disabled'}>${esc(g.name)}</button>`).join('')}</div>
     <p class="note">${PROMPTS.filter(p=>S.gs.includes(p[0])).length}個のお題から出ます。${host?'タップで選ぶ・外す(1つは残ります)':''}</p>
     <button class="btn ghost sm" data-a="qlist">お題の一覧を見る</button>
-    <div class="seg"><span>参加者の<br>募集</span>${[[0,'しない'],[1,'公開する']].map(([v,l])=>`<button class="${(S.pub?1:0)===v?'on':''}" ${host?`data-a="pubopt" data-v="${v}"`:'disabled'}>${v}秒</button>`).join('')}</div>
+    <div class="seg"><span>参加者の<br>募集</span>${[[0,'しない'],[1,'公開する']].map(([v,l])=>`<button class="${(S.pub?1:0)===v?'on':''}" ${host?`data-a="pubopt" data-v="${v}"`:'disabled'}>${l}</button>`).join('')}</div>
     <p class="note">${S.pub?'公開中: ホーム画面の「募集中の部屋をさがす」に、ホスト名だけが出ます。ゲームを始めると、一覧から消えます。':'「公開する」にすると、コードを知らない人が、ホーム画面の一覧からホスト名で部屋を見つけて入れます。'}</p>
-    <div class="seg"><span>お題の<br>出し方</span>${[[0,'ふつう'],[1,'持ち寄り']].map(([v,l])=>`<button class="${(S.bring||0)===v?'on':''}" ${host?`data-a="bringopt" data-v="${v}"`:'disabled'}>${v}秒</button>`).join('')}</div>
+    <div class="seg"><span>お題の<br>出し方</span>${[[0,'ふつう'],[1,'持ち寄り']].map(([v,l])=>`<button class="${(S.bring||0)===v?'on':''}" ${host?`data-a="bringopt" data-v="${v}"`:'disabled'}>${l}</button>`).join('')}</div>
     ${S.bring?bringPanel():'<p class="note">「持ち寄り」にすると、みんなが自分でお題を出し合います。</p>'}
-    <div class="seg"><span>ウケた点</span>${[[0,'なし'],[1,'あり(+1点)']].map(([v,l])=>`<button class="${S.clapOn===v?'on':''}" ${host?`data-a="clapopt" data-v="${v}"`:'disabled'}>${v}秒</button>`).join('')}</div>
+    <div class="seg"><span>ウケた点</span>${[[0,'なし'],[1,'あり(+1点)']].map(([v,l])=>`<button class="${S.clapOn===v?'on':''}" ${host?`data-a="clapopt" data-v="${v}"`:'disabled'}>${l}</button>`).join('')}</div>
     <p class="note">${S.clapOn?'全員が「ウケた」を押してから、聞き手が1つ選びます。聞き手が選んだ作品に2点、「ウケた」が一番多い作品にも1点。':'聞き手が選んだ作品だけに2点。'}</p>
     <p class="note">全${n*S.laps}ラウンド(全員が${S.laps}回ずつ聞き手)</p>
     ${host?`<button class="btn" data-a="start" ${n<3?'disabled':''}>${n<3?`あと${3-n}人で始められます`:'ゲーム開始'}</button>`:'<p>ホストが始めるのを待っています…</p>'}
